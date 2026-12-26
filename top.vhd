@@ -27,7 +27,14 @@ architecture structural of miniM1SoC is
 	type tSTATE is (IDLE, FETCH, DECODE, READ, EXEC, EXEC2, WRITE, DONE, ERROR);
 	signal sSTATE, sNEXT_STATE : tSTATE;
 
-	
+	signal sCLR    : std_logic;
+	signal sCYCLES : std_logic_vector(7 downto 0);
+	signal sBUSY   : std_logic;
+	signal sELEM   : std_logic_vector(1 downto 0);
+	signal sPC     : std_logic_vector(2 downto 0);
+
+
+
 begin
 
 	-------------------------------------------------------------
@@ -38,6 +45,44 @@ begin
 	-- brojaci
 	-------------------------------------------------------------
 
+	-- brojac zadataka
+	process(iCLK, iRST) begin
+		if(iRST = '1') then
+			signal sPC <= (others => '0');
+		elsif(rising_edge(iCLK)) then
+			if(sCLR = '1') then
+				signal sPC <= (others => '0');
+			elsif(sSTATE = WRITE and sNEXT_STATE = FETCH) then
+				sPC <= sPC + 1;
+			end if;
+		end if;
+	end process;
+
+	-- brojac reci
+	process(iCLK, iRST) begin
+		if(iRST = '1') then
+			sELEM <= (others => '0');
+		elsif(rising_edge(iCLK)) then
+			if(sSTATE = DECODE) then
+				sELEM <= (others => '0');
+			elsif(sNEXT_STATE = READ) then
+				sELEM <= sELEM + 1;
+			end if;
+		end if;
+	end process;
+
+	-- brojac taktova
+	process(iCLK, iRST) begin
+		if(iRST = '1') then
+			sCYCLES <= (others => '0');
+		elsif(rising_edge(iCLK)) then
+			if(sCLR = '1') then
+				sCYCLES <= (others => '0');
+			elsif(sBUSY = '1') then
+				sCYCLES <= sCYCLES + 1; 
+			end if;
+		end if;
+	end process;
 
 	-------------------------------------------------------------
 	-- memorija zadataka
