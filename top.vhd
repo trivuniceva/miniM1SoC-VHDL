@@ -37,7 +37,10 @@ architecture structural of miniM1SoC is
 	signal sPROG_REG : std_logic;
 
 	-- sinhronizacija
-	signal sSTART : std_logic;
+	signal sSTART    : std_logic;
+
+	-- ROM 
+	signal sTASK : std_logic_vector(11:0);
 
 	-- brojaci
 	signal sCYCLES : std_logic_vector(7 downto 0);
@@ -51,13 +54,11 @@ architecture structural of miniM1SoC is
 
 	signal sCPU_SAT, sGPU_SAT, sNPU_SAT : std_logic;
 
-
 begin
 
 	-------------------------------------------------------------
 	-- ulazi
 	-------------------------------------------------------------
-
 	-- registar podesavanja
 	process(iCLK, iRST) begin
 		if(iRST = '1') then
@@ -116,8 +117,25 @@ begin
 	end process;
 
 	-------------------------------------------------------------
-	-- memorija zadataka
+	-- memorija zadataka ROM 8x12
 	-------------------------------------------------------------
+	process(sPC, sPROG_REG) begin
+		if(sPROG = '0') then
+			if(sPC = "000") then
+				sTASK <= x"70F"; -- 01 11 0000 1111
+			elsif(sPC = "001") then
+				sTASK <= x"98A"; -- 10 01 1000 1010
+			else
+				sTASK <= x"000";
+			end if;
+		else
+			if(sPC = "000") then 
+				sTASK <= x"880"; -- 10 00 1000 0000
+			else 
+				sTASK <= x"000";
+			end if;
+		end if;
+	end process;
 
 	-------------------------------------------------------------
 	-- dekoder
