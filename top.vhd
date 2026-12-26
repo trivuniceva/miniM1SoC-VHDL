@@ -36,9 +36,10 @@ architecture structural of miniM1SoC is
 	signal sPC     : std_logic_vector(2 downto 0);
 
 
-	signal sBAD    : std_logic;
+	signal sBAD           : std_logic;
 	signal sTYPE, sLAST   : std_logic_vector(1 downto 0);
 
+	signal sCPU_SAT, sGPU_SAT, sNPU_SAT : std_logic;
 
 begin
 
@@ -206,7 +207,9 @@ begin
 		end if;
 	end process;
 	
-	
+
+	oSAT <= sCPU_SAT or sGPU_SAT or sNPU_SAT;
+	oCYCLES <= sCYCLES;
 	
 end architecture structural;
 	
