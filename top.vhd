@@ -56,17 +56,25 @@ architecture structural of miniM1SoC is
 
 	signal sCPU_SAT, sGPU_SAT, sNPU_SAT : std_logic;
 
+
 	-- NPU
 	signal sNPU_EN       : std_logic;
-    signal sNPU_PROD     : std_logic_vector(15 downto 0);
-    signal sNPU_ACC      : std_logic_vector(15 downto 0);
+  signal sNPU_PROD     : std_logic_vector(15 downto 0);
+  signal sNPU_ACC      : std_logic_vector(15 downto 0);
 	signal sNPU_NEXT_ACC : std_logic_vector(15 downto 0);
 	signal sNPU_SUM      : std_logic_vector(16 downto 0);
-    signal sNPU_SAT      : std_logic;
+  signal sNPU_SAT      : std_logic;
 
 	-- GPU
-	signal sGPU_EN  : std_logic;
-	signal sGPU_ACC : std_logic_vector(15 downto 0);
+	signal sGPU_EN     : std_logic;
+	signal sGPU_ACC    : std_logic_vector(15 downto 0);
+	signal sGPU_SAT	   : std_logic;
+	signal GPU RES 	   : std_logic_vector(15 downto 0);
+	signal sGPU_HI     : std_logic_vector(7 downto 0);
+	signal sGPU_LO     : std_logic_vector(7 downto 0);
+	signal sGPU_SUM_HI : std_logic_vector(8 downto 0); 
+	signal sGPU_SUM_LO : std_logic_vector(8 downto 0);
+
 
 begin
 
@@ -244,6 +252,28 @@ begin
 	-------------------------------------------------------------
 	-- GPU
 	-------------------------------------------------------------
+	sGPU_SUM_HI <= ('0' & sDATA_LD(15 downto 8)) + 5;
+	sGPU_SUM_LO <= ('0' & sDATA_LD(7 downto 0)) + 5;
+	sGPU_HI <= x"FF" when sGPU_SUM_HI(8) = '1' else sGPU_SUM_HI(7 downto 0);
+	sGPU_LO <= x"FF" when sGPU_SUM_LO(8) = '1' else sGPU_SUM_LO(7 downto 0);
+
+	process(iCLK, iRST) begin
+		if(iRST = '1') then
+			sGPU_RES <= (others => '0');
+			sGPU_SAT <= '0';
+		elsif(rising_edge(iCLK)) then
+			if(sCLR = '1') then
+				sGPU_RES <= (others => '0');
+				sGPU_SAT <= '0';
+			elsif(sGPU_EN = '1') then
+				sGPU_RES <= sGPU_HI & sGPU_LO;
+
+				if(sGPU_SUM_HI(8) = '1' or sGPU_SUM_LO(8) = '1') then
+					sGPU_SAT <= '1';
+				end if;
+			end if;
+		end if;
+	end process;
 	
 	-------------------------------------------------------------
 	-- NPU
