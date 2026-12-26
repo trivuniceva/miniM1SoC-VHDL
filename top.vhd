@@ -28,11 +28,16 @@ architecture structural of miniM1SoC is
 	signal sSTATE, sNEXT_STATE : tSTATE;
 
 	signal sCLR    : std_logic;
+
+	-- brojaci
 	signal sCYCLES : std_logic_vector(7 downto 0);
 	signal sBUSY   : std_logic;
 	signal sELEM   : std_logic_vector(1 downto 0);
 	signal sPC     : std_logic_vector(2 downto 0);
 
+
+	signal sBAD    : std_logic;
+	signal sTYPE, sLAST   : std_logic_vector(1 downto 0);
 
 
 begin
@@ -95,7 +100,80 @@ begin
 	-------------------------------------------------------------
 	-- automat
 	-------------------------------------------------------------
-	
+	process(iCLK, iRST) begin
+		if(iRST = '1') then
+			sSTATE = IDLE;
+		elsif(rising_edge(iCLK)) then
+			sSTATE = sNEXT_STATE;
+		end if;
+	end process;
+
+-- , , READ, EXEC, EXEC2, WRITE, DONE, ERROR
+	process(sSTATE, ) begin
+		case sSTATE is 
+			when IDLE =>
+				if(iSTART = '1') then
+					sNEXT_STATE = FETCH;
+				else
+					sNEXT_STATE = IDLE;
+				end if;
+
+			when FETCH =>
+				sNEXT_STATE = DECODE;
+
+			when DECODE =>
+				if(sBAD = '1') then
+					sNEXT_STATE = ERROR;
+				elsif(sTYPE = "00") then
+					sNEXT_STATE = DONE;
+				else
+					sNEXT_STATE = READ;
+				end if;
+
+			when READ =>
+				sNEXT_STATE = READ;
+
+			when EXEC =>
+				if(sSEL_MUX = "00") then
+					sNEXT_STATE = EXEC2;
+				elsif(sSEL_MUX = "10" and sLAST = '0') then
+					sNEXT_STATE = READ;
+				else
+					sNEXT_STATE = WRITE;
+				end if;
+
+			when EXEC2 =>
+				if(sTYPE = "01" and sLAST = '0') then
+					sNEXT_STATE = READ;
+				else
+					sNEXT_STATE = WRITE
+				end if;
+
+			when WRITE =>
+				if(sTYPE = "10" and sLAST = '0') then 
+					sNEXT_STATE = READ;
+				else
+					sNEXT_STATE = FETCH;
+				end if;
+
+			when DONE =>
+				if(iSTART = '0') then
+					sNEXT_STATE = IDLE;
+				else
+					sNEXT_STATE = DONE;
+				end if;
+
+			when ERROR =>
+				if(iRST = '1') then
+					sNEXT_STATE = IDLE;
+				else
+					sNEXT_STATE = ERROR;
+				end if;
+
+		end case;
+
+	end process;
+
 	-------------------------------------------------------------
 	-- memorija za podatke
 	-------------------------------------------------------------
