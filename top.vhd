@@ -27,7 +27,17 @@ architecture structural of miniM1SoC is
 	type tSTATE is (IDLE, FETCH, DECODE, READ, EXEC, EXEC2, WRITE, DONE, ERROR);
 	signal sSTATE, sNEXT_STATE : tSTATE;
 
-	signal sCLR    : std_logic;
+	-- ulazi
+	signal sCLR      : std_logic;
+	
+	signal sCU       : std_logic_vector(1 downto 0);
+	signal sCU_REG   : std_logic_vector(1 downto 0); 
+	
+	signal sPROG     : std std_logic;
+	signal sPROG_REG : std_logic;
+
+	-- sinhronizacija
+	signal sSTART : std_logic;
 
 	-- brojaci
 	signal sCYCLES : std_logic_vector(7 downto 0);
@@ -41,16 +51,31 @@ architecture structural of miniM1SoC is
 
 	signal sCPU_SAT, sGPU_SAT, sNPU_SAT : std_logic;
 
+
 begin
 
 	-------------------------------------------------------------
 	-- ulazi
 	-------------------------------------------------------------
 
+	-- registar podesavanja
+	process(iCLK, iRST) begin
+		if(iRST = '1') then
+			sCU_REG <= (others => '0');
+			sPROG_REG <= '0';
+		elsif(rising_edge(iCLK)) then
+			if(sCLR = '1') then
+				sCU_REG <= sCU;
+				sPROG_REG <= sPROG;
+			end if;
+		end if;
+	end process;
+
+	sCLR = '1' when (sSTATE = IDLE and sSTART = '1') else '0';
+
 	-------------------------------------------------------------
 	-- brojaci
 	-------------------------------------------------------------
-
 	-- brojac zadataka
 	process(iCLK, iRST) begin
 		if(iRST = '1') then
