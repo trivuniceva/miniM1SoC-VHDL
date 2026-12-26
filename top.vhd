@@ -39,6 +39,8 @@ architecture structural of miniM1SoC is
 	-- sinhronizacija
 	signal sSTART    : std_logic;
 
+	signal sDATA_LD : std_logic_vector(15 downto 0); 
+
 	-- ROM 
 	signal sTASK : std_logic_vector(11:0);
 
@@ -57,11 +59,11 @@ architecture structural of miniM1SoC is
 
 	-- NPU
 	signal sNPU_EN       : std_logic;
-    signal sNPU_PROD     : std_logic_vector(15 downto 0);
-    signal sNPU_ACC      : std_logic_vector(15 downto 0);
+  signal sNPU_PROD     : std_logic_vector(15 downto 0);
+  signal sNPU_ACC      : std_logic_vector(15 downto 0);
 	signal sNPU_NEXT_ACC : std_logic_vector(15 downto 0);
 	signal sNPU_SUM      : std_logic_vector(16 downto 0);
-    signal sNPU_SAT      : std_logic;
+  signal sNPU_SAT      : std_logic;
 
 	-- GPU
 	signal sGPU_EN     : std_logic;
@@ -276,7 +278,31 @@ begin
 	-------------------------------------------------------------
 	-- NPU
 	-------------------------------------------------------------
-	
+	sNPU_EN <= '1' when (sSTATE = EXEC and sSEL_MUX = "10") else '0';
+
+	sNPU_PROD <= sDATA_LD(15 downto 8) * sDATA_LD(7 downto 0);
+	sNPU_SUM <= ('0' & sNPU_ACC) + ('0' & sNPU_PROD);
+	sNPU_NEXT_ACC <= x"FFFF" when sNPU_SUM(16) = '1' else sNPU_SUM(15 downto 0); 
+
+	process(iCLK, iRST) begin
+		if(iRST = '1') then
+			sNPU_ACC <= (others=> '0');
+			sNPU_SAT <= '0';
+		elsif(rising_edge(iCLK)) then
+			if(sCLR = '1') then
+				sNPU_ACC <= (others=> '0');
+				sNPU_SAT <= '0';
+			elsif(sNPU_EN = '1') then
+				sNPU_ACC <= sNPU_NEXT_ACC;
+				if(sNPU_SUM(16) = '1') then
+					sNPU_SAT <= '1';
+				end if;
+				
+			end if;
+
+		end if;
+	end process;
+
 	-------------------------------------------------------------
 	-- multiplekser i izlazi
 	-------------------------------------------------------------
