@@ -41,6 +41,10 @@ architecture structural of miniM1SoC is
 
 	signal sDATA_LD : std_logic_vector(15 downto 0); 
 
+	signal sSTART_FF : std_logic;
+	signal sPROG_FF : std_logic;
+	signal sCU_FF : std_logic_vector(1 downto 0);
+
 	-- ROM i dekoder
 	signal sTASK    : std_logic_vector(11:0);
 	signal sTYPE    : std_logic_vector(1:0); 
@@ -103,6 +107,34 @@ begin
 	-------------------------------------------------------------
 	-- ulazi
 	-------------------------------------------------------------
+	-- sinh kroz 2 flip-flopa
+	process(iCLK, iRST) begin
+		if(iRST = '1') then
+			sSTART_FF <= '0';
+			sPROG_FF <= '0';
+			sCU_FF <= (others => '0');
+		elsif(rising_edge(iCLK)) then
+			sSTART_FF <= iSTART;
+			sPROG_FF <= iPROG;
+			sCU_FF <= iCU;
+		end if;
+
+	end process;
+
+	process(iCLK, iRST) begin
+		if(iRST = '1') then
+			sSTART <= '0';
+			sPROG <= '0';
+			sCU <= (others => '0');
+		elsif(rising_edge(iCLK)) then
+			sSTART <= sSTART_FF;
+			sPROG <= sPROG_FF;
+			sCU <= sCU_FF;
+		end if;
+
+	end process;
+	
+	
 	-- registar podesavanja
 	process(iCLK, iRST) begin
 		if(iRST = '1') then
