@@ -274,10 +274,36 @@ begin
 
 	end process;
 
+	-- f-ja izlaza
+	oBUSY <= '1' when 
+					sSTATE = FETCH or 
+					sSTATE = DECODE or 
+					sSTATE = READ or
+					sSTATE = EXEC or
+					sSTATE = EXEC2 or
+					sSTATE = WRITE else
+					'0';
+
+	oDONE <= '1' when sSTATE = DONE else '0';
+	oERR <= '1' when sSTATE = ERROR else '0';
+	sWE <= '1' when sSTATE = WRITE else '0';
+
+	oSTATE <= "0000" when sSTATE = IDLE else
+			  "0001" when sSTATE = FETCH else
+			  "0010" when sSTATE = DECODE else
+			  "0011" when sSTATE = READ else
+			  "0100" when sSTATE = EXEC else
+			  "0101" when sSTATE = EXEC2 else
+			  "0110" when sSTATE = WRITE else
+			  "0111" when sSTATE = DONE else
+			  "1000";
+
+
 	-------------------------------------------------------------
 	-- memorija za podatke
 	-------------------------------------------------------------
 	
+
 	-------------------------------------------------------------
 	-- CPU
 	-------------------------------------------------------------
