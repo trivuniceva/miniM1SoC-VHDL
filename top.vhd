@@ -54,16 +54,14 @@ architecture structural of miniM1SoC is
 	signal sBAD           : std_logic;
 	signal sTYPE, sLAST   : std_logic_vector(1 downto 0);
 
-	signal sCPU_SAT, sGPU_SAT, sNPU_SAT : std_logic;
-
 
 	-- NPU
 	signal sNPU_EN       : std_logic;
-  signal sNPU_PROD     : std_logic_vector(15 downto 0);
-  signal sNPU_ACC      : std_logic_vector(15 downto 0);
+    signal sNPU_PROD     : std_logic_vector(15 downto 0);
+    signal sNPU_ACC      : std_logic_vector(15 downto 0);
 	signal sNPU_NEXT_ACC : std_logic_vector(15 downto 0);
 	signal sNPU_SUM      : std_logic_vector(16 downto 0);
-  signal sNPU_SAT      : std_logic;
+    signal sNPU_SAT      : std_logic;
 
 	-- GPU
 	signal sGPU_EN     : std_logic;
@@ -74,6 +72,21 @@ architecture structural of miniM1SoC is
 	signal sGPU_LO     : std_logic_vector(7 downto 0);
 	signal sGPU_SUM_HI : std_logic_vector(8 downto 0); 
 	signal sGPU_SUM_LO : std_logic_vector(8 downto 0);
+
+	-- CPU
+	signal sCPU_EN       : std_logic;
+	signal sCPU_OP       : std_logic;
+	signal sCPU_STEP     : std_logic;
+	signal sCPU_PROD     : std_logic_vector(15 downto 0);
+	signal sCPU_ACC : std_logic_vector(15 downto 0);
+	signal sCPU_NEXT_ACC : std_logic_vector(15 downto 0);
+	signal sCPU_PIX 	 : std_logic_vector(15 downto 0);
+	signal sCPU_RES 	 : std_logic_vector(15 downto 0);
+	signal sCPU_SUM      : std_logic_vector(16 downto 0);
+	signal sCPU_BYTE     : std_logic_vector(7 downto 0);
+	signal sCPU_NEXT_PIX : std_logic_vector(7 downto 0);
+    signal sCPU_PIX_SUM  : std_logic_vector(8 downto 0);
+    signal sCPU_SAT      : std_logic;
 
 
 begin
@@ -174,7 +187,6 @@ begin
 		end if;
 	end process;
 
--- , , READ, EXEC, EXEC2, WRITE, DONE, ERROR
 	process(sSTATE, ) begin
 		case sSTATE is 
 			when IDLE =>
@@ -248,6 +260,96 @@ begin
 	-- CPU
 	-------------------------------------------------------------
 
+		-------------------------------------------------------------
+	-- CPU: skalarni proizvod
+	-------------------------------------------------------------
+
+	-- reg sCPU_PROD
+	process(iCLK, iRST) begin
+		if(iRST = '1') then
+			sCPU_PROD <= (others => '0');
+		elsif(rising_edge(iCLK)) then
+			if(sCLR = '1') then
+				sCPU_PROD <= (others => '0');
+			elsif(sCPU_EN = '1' and sCPU_OP = '0' and sCPU_STEP = '0') then
+				sCPU_PROD <= sDATA_LD(15 downto 8) * sDATA_LD(7 downto 0);
+			end if;
+		end if;
+	end process;
+
+	sCPU_SUM <= ('0' & sCPU_ACC) + ('0' & sCPU_PROD);
+	sCPU_NEXT_ACC <= x"FFFF" when sCPU_SUM(16) = '1' else sCPU_SUM(15 downto 0);
+
+	-- reg sCPU_ACC
+	process(iCLK, iRST) begin
+		if(iRST = '1') then
+			sCPU_ACC <= (others => '0');
+		elsif(rising_edge(iCLK)) then
+			if(sCLR = '1') then
+				sCPU_ACC <= (others => '0');
+			elsif(sCPU_EN = '1' and sCPU_OP = '0' and sCPU_STEP = '1') then
+				sCPU_ACC <= sCPU_NEXT_ACC;
+			end if;
+		end if;
+	end process;
+
+	-- pikseli
+
+	-- mux za izbor bajta
+	process(sCPU_STEP, sDATA_LD) begin
+		if(sCPU_STEP = '0') then
+			sCPU_BYTE <= sDATA_LD(15 downto 8);
+		else
+			sCPU_BYTE <= sDATA_LD(7 downto 0);
+		end if;
+	end process;
+
+	sCPU_PIX_SUM <= ('0' & sCPU_BYTE) + 5;
+	sCPU_NEXT_PIX <= x"FF" when sCPU_PIX_SUM(8) = '1' else sCPU_PIX_SUM(7 downto 0);
+
+	-- reg sCPU_PIX
+	process(iCLK, iRST) begin
+		if(iRST = '1') then
+			sCPU_PIX <= (others => '0');
+		elsif(rising_edge(iCLK)) then
+			if(sCLR = '1') then
+				sCPU_PIX <= (others => '0');
+			elsif(sCPU_EN = '1' and sCPU_OP = '1') then
+				if(sCPU_STEP = '0') then
+					sCPU_PIX(15 downto 8) <= sCPU_NEXT_PIX;
+				else
+					sCPU_PIX(7 downto 0) <= sCPU_NEXT_PIX;
+				end if;
+			end if;
+		end if;
+	end process;
+
+	-- mux
+	process(sCPU_OP, sCPU_ACC, sCPU_PIX) begin
+		if(sCPU_OP = '0') then
+			sCPU_RES <= sCPU_ACC;
+		else
+			sCPU_RES <= sCPU_PIX;
+		end if;
+	end process;
+
+	-- zastavica
+	-- reg sCPU_SAT
+	process(iCLK, iRST) begin
+		if(iRST = '1') then
+			sCPU_SAT <= '0';
+		elsif(rising_edge(iCLK)) then
+			if(sCLR = '1') then
+				sCPU_SAT <= '0';
+			elsif(sCPU_EN = '1') then
+				if(sCPU_OP = '0' and sCPU_STEP = '1' and sCPU_SUM(16) = '1') then
+					sCPU_SAT <= '1';
+				elsif(sCPU_OP = '1' and sCPU_PIX_SUM(8) = '1') then
+					sCPU_SAT <= '1';
+				end if;
+			end if;
+		end if;
+	end process;
 	
 	-------------------------------------------------------------
 	-- GPU
