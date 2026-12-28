@@ -27,31 +27,44 @@ architecture structural of miniM1SoC is
 	type tSTATE is (IDLE, FETCH, DECODE, READ, EXEC, EXEC2, WRITE, DONE, ERROR);
 	signal sSTATE, sNEXT_STATE : tSTATE;
 
-	-- ulazi
+	-- reg podesavanja
 	signal sCLR      : std_logic;
-	
-	signal sCU       : std_logic_vector(1 downto 0);
 	signal sCU_REG   : std_logic_vector(1 downto 0); 
-	
-	signal sPROG     : std std_logic;
 	signal sPROG_REG : std_logic;
 
 	-- sinhronizacija
 	signal sSTART    : std_logic;
-
-	signal sDATA_LD : std_logic_vector(15 downto 0); 
+	signal sPROG     : std std_logic;
+	signal sCU       : std_logic_vector(1 downto 0);
 
 	signal sSTART_FF : std_logic;
 	signal sPROG_FF : std_logic;
 	signal sCU_FF : std_logic_vector(1 downto 0);
 
+	-- memorija podataka
+	type tRAM is array (0 to 15) of std_logic_vector(15 downto 0);
+	signal sRAM : tRAM := (
+							0 => x"0203", 
+							1 => x"0405",
+							2 => x"0106",
+							3 => x"0302",
+							8 => x"1020",
+							9 => x"30FC",
+							others => x"0000",
+	);
+
+	signal sADDR    : std_logic_vector(3 downto 0);
+	signal sWE      : std_logic;
+	signal sDATA_LD : std_logic_vector(15 downto 0); 
+	signal sDATA_ST : std_logic_vector(15 downto 0);
+
 	-- ROM i dekoder
-	signal sTASK    : std_logic_vector(11:0);
-	signal sTYPE    : std_logic_vector(1:0); 
-	signal sLEN     : std_logic_vector(1:0); 
-	signal sSRC     : std_logic_vector(3:0);
-	signal sDST     : std_logic_vector(3:0);
-	signal sDST_END : std_logic_vector(4:0);
+	signal sTASK    : std_logic_vector(11 downto 0);
+	signal sTYPE    : std_logic_vector(1 downto 0); 
+	signal sLEN     : std_logic_vector(1 downto 0); 
+	signal sSRC     : std_logic_vector(3 downto 0);
+	signal sDST     : std_logic_vector(3 downto 0);
+	signal sDST_END : std_logic_vector(4 downto 0);
 	signal sLAST    : std_logic;
 	signal sBAD     : std_logic;
 	signal sSEL_MUX : std_logic_vector(1 downto 0);
@@ -63,10 +76,8 @@ architecture structural of miniM1SoC is
 	signal sELEM   : std_logic_vector(1 downto 0);
 	signal sPC     : std_logic_vector(2 downto 0);
 
-
 	signal sBAD           : std_logic;
 	signal sTYPE, sLAST   : std_logic_vector(1 downto 0);
-
 
 	-- NPU
 	signal sNPU_EN       : std_logic;
@@ -342,7 +353,7 @@ begin
 	process(iCLK) begin
 		if(rising_edge(iCLK)) then
 			if(sWE = '1') then 
-				
+				sRAM
 			end if;
 		end if;
 
