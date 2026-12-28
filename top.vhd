@@ -41,8 +41,17 @@ architecture structural of miniM1SoC is
 
 	signal sDATA_LD : std_logic_vector(15 downto 0); 
 
-	-- ROM 
-	signal sTASK : std_logic_vector(11:0);
+	-- ROM i dekoder
+	signal sTASK    : std_logic_vector(11:0);
+	signal sTYPE    : std_logic_vector(1:0); 
+	signal sLEN     : std_logic_vector(1:0); 
+	signal sSRC     : std_logic_vector(3:0);
+	signal sDST     : std_logic_vector(3:0);
+	signal sDST_END : std_logic_vector(4:0);
+	signal sLAST    : std_logic;
+	signal sBAD     : std_logic;
+	signal sSEL_MUX : std_logic_vector(1 downto 0);
+
 
 	-- brojaci
 	signal sCYCLES : std_logic_vector(7 downto 0);
@@ -175,7 +184,20 @@ begin
 	-------------------------------------------------------------
 	-- dekoder
 	-------------------------------------------------------------
-	
+	sTYPE <= sTASK(11 downto 10);
+	sLEN <= sTASK(9 downto 8);
+	sSRC <= sTASK(3 downto 0);
+
+	sLAST <= '1' when sELEM = sLEN else '0';
+
+	-- dozvoljen upisa na adrese 8..15
+	sDST_END <= ('0' & sDST) + sLEN;
+	sBAD <= '1' when sDST(3) = '0' or(sTYPE = "10" and sDST_END(4) = '1') else '0';
+
+	sSEL_MUX <= "10" when sTYPE = "01" and sCU_REG(1) = '1' else
+				"01" when sTYPE = "10" and sCU_REG(0) = '1' else
+				"00";
+
 	-------------------------------------------------------------
 	-- automat
 	-------------------------------------------------------------
@@ -258,10 +280,6 @@ begin
 	
 	-------------------------------------------------------------
 	-- CPU
-	-------------------------------------------------------------
-
-		-------------------------------------------------------------
-	-- CPU: skalarni proizvod
 	-------------------------------------------------------------
 
 	-- reg sCPU_PROD
