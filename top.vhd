@@ -330,6 +330,11 @@ begin
 			  "0111" when sSTATE = DONE else
 			  "1000";
 
+	sCPU_EN <= '1' when ((sSTATE = EXEC or sSTATE = EXEC2) and sSEL_MUX="00") else '0';
+	sGPU_EN <= '1' when (sSTATE = EXEC and sSEL_MUX = "01") else '0';
+	sNPU_EN <= '1' when (sSTATE = EXEC and sSEL_MUX = "10") else '0';
+	sCPU_STEP <= '1' when (sSTATE = EXEC2) else '0';
+	sCPU_OP <= sTYPE(1);
 
 	-------------------------------------------------------------
 	-- memorija za podatke
